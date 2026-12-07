@@ -192,7 +192,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   const viaPointer = el.dataset.downAt && Date.now() - Number(el.dataset.downAt) < 1500;
-  if (!viaPointer && el.type !== "submit") activate(el);
+  const formSubmit = el.getAttribute("type") === "submit" && el.closest("form");
+  if (!viaPointer && !formSubmit) activate(el);
   delete el.dataset.downAt;
 });
 
