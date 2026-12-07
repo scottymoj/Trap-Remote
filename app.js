@@ -1,5 +1,5 @@
-import { createRemote } from "./remote-core.js?v=3";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=3";
+import { createRemote } from "./remote-core.js?v=5";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -140,6 +140,7 @@ let repeatDelay, repeatTimer;
 function stopRepeat() {
   clearTimeout(repeatDelay);
   clearInterval(repeatTimer);
+  repeatTimer = null;
 }
 
 function press(el) {
@@ -161,20 +162,29 @@ function activate(el) {
   send(cmd);
   if (el.hasAttribute("data-repeat")) {
     stopRepeat();
+    // Holding repeats after a pause; it can never run away (stops on lift, on leaving the button or
+    // the page, or after 3 s at most).
+    const startedAt = Date.now();
+    el.addEventListener("pointerleave", stopRepeat, { once: true });
     repeatDelay = setTimeout(() => {
-      repeatTimer = setInterval(() => { press(el); send(cmd); }, 180);
-    }, 380);
+      repeatTimer = setInterval(() => {
+        if (Date.now() - startedAt > 3000) return stopRepeat();
+        press(el);
+        send(cmd);
+      }, 220);
+    }, 500);
   }
 }
 
 // Remote keys fire on touch-down for an instant feel. Everything else (screens, apps, setup) fires when
 // the finger lifts without having moved, so starting a scroll on an app icon doesn't launch it.
 // Taps are detected from pointer events directly rather than "click", which iPhones deliver less reliably.
-let tapEl = null, tapX = 0, tapY = 0, lastTapAt = 0;
+let tapEl = null, tapX = 0, tapY = 0, lastTapAt = 0, lastPointerAt = 0;
 
 document.addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".btn");
   if (!el || el.disabled) return;
+  lastPointerAt = Date.now();
   if (el.dataset.key || el.dataset.big) {
     tapEl = null;
     activate(el);
@@ -197,6 +207,10 @@ document.addEventListener("pointerup", (e) => {
 });
 document.addEventListener("pointercancel", () => { tapEl = null; stopRepeat(); });
 window.addEventListener("blur", stopRepeat);
+document.addEventListener("touchend", stopRepeat, { passive: true });
+document.addEventListener("touchcancel", stopRepeat, { passive: true });
+document.addEventListener("visibilitychange", stopRepeat);
+window.addEventListener("pagehide", stopRepeat);
 
 function tapped(el) {
   if (el.disabled) return;
@@ -214,7 +228,8 @@ document.addEventListener("click", (e) => {
     if (Date.now() - lastTapAt > 800) el.closest("form").requestSubmit();
     return;
   }
-  if (Date.now() - lastTapAt < 800) return;   // already handled by the tap
+  // iPhone follows every touch with a "click": that press was already handled by the pointer events.
+  if (Date.now() - lastPointerAt < 1500 || Date.now() - lastTapAt < 800) return;
   if (el.dataset.key || el.dataset.big) return activate(el);
   tapped(el);
 });

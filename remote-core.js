@@ -79,9 +79,12 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
       raw(packet(0x82, [0, 1, ...str(topic + "/status"), 0]));
       clearInterval(pingTimer);
       pingTimer = setInterval(() => raw(packet(0xc0, [])), 20000);
-      const q = queue;
+      // Send what was tapped while connecting, but never stale key presses: a burst of old
+      // presses arriving at once would move the TV on its own after you stopped.
+      const now = Date.now();
+      const q = queue.filter((item) => now - item.at < (item.key ? 1500 : 5000));
       queue = [];
-      q.forEach((b) => raw(b));
+      q.forEach((item) => raw(item.bytes));
     } else if (kind === 3) {
       // PUBLISH (status)
       const tlen = (body[0] << 8) | body[1];
@@ -150,8 +153,10 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
     const bytes = packet(0x30, [...str(topic), ...enc.encode(JSON.stringify({ p, s: sig }))]);
     if (connected) raw(bytes);
     else {
-      queue.push(bytes);
-      if (queue.length > 20) queue.shift();
+      const key = cmd.c === "key" || cmd.c === "big";
+      if (key) queue = queue.filter((item) => !item.key);   // keep at most one pending key press
+      queue.push({ bytes, at: Date.now(), key });
+      if (queue.length > 10) queue.shift();
       connect();
     }
   }
