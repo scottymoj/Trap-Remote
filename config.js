@@ -1,0 +1,32 @@
+// Trap Remote settings you can edit. (Your private key is NOT here: it comes from your pairing link.)
+
+// Big TV (Vizio) inputs. Set each value to the input name the Vizio uses, e.g. "HDMI-1",
+// once you know which HDMI port each one is plugged into. Buttons with null stay disabled.
+export const BIG_TV_INPUTS = [
+  { label: "Xbox", value: null },
+  { label: "Wii", value: null },
+  { label: "Cable", value: null },
+];
+
+// The Small TV's apps, in the same order as the Trap menu. "label" must match Trap exactly.
+export const APPS = [
+  { label: "YouTube", icon: "youtube" },
+  { label: "Netflix", icon: "netflix" },
+  { label: "ESPN", icon: "espn" },
+  { label: "Prime Video", icon: "primevideo" },
+  { label: "Hulu", icon: "hulu" },
+  { label: "Disney+", icon: "disneyplus" },
+  { label: "HBO Max", icon: "hbomax" },
+  { label: "Peacock", icon: "peacock" },
+  { label: "Paramount+", icon: "paramountplus" },
+  { label: "YouTube TV", icon: "youtubetv" },
+  { label: "Apple TV", icon: "appletv" },
+  { label: "FOX One", icon: "foxone" },
+  { label: "NBC Sports", icon: "nbcsports" },
+  { label: "CBS Sports", icon: "cbssports" },
+  { label: "Xbox Cloud", icon: "xboxcloud" },
+];
+
+// Night look runs from 10 pm to 7 am (your phone's clock), like Trap on the TV.
+export const NIGHT_FROM = 22;
+export const NIGHT_TO = 7;

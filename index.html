@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Trap Remote</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Trap Remote">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="no-referrer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Pairing: shown until this phone has the private key from your link -->
+  <section id="screen-pair" class="screen" hidden>
+    <header class="mast">
+      <h1 class="wordmark">Trap<span class="dot"></span></h1>
+      <p class="kicker">Remote</p>
+    </header>
+    <div class="rule"></div>
+    <div class="card pad">
+      <h2 class="serif">Pair this phone</h2>
+      <p class="muted">Open your private Trap Remote link once, or paste the key from it here.</p>
+      <input id="pair-key" class="field" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Key">
+      <button class="btn primary wide" data-action="pair">Save key</button>
+    </div>
+  </section>
+
+  <!-- Home: pick a TV -->
+  <section id="screen-home" class="screen" hidden>
+    <header class="mast">
+      <h1 class="wordmark">Trap<span class="dot"></span></h1>
+      <p class="kicker" id="home-date">Remote</p>
+    </header>
+    <div class="rule"></div>
+    <p class="section-label">Choose a TV</p>
+    <button class="tv-pick btn" data-go="big">
+      <svg viewBox="0 0 64 44" class="tv-glyph" aria-hidden="true"><rect x="2" y="2" width="60" height="34" rx="3"/><path d="M22 42h20"/></svg>
+      <span class="tv-name serif">Big TV</span>
+      <span class="tv-sub" id="big-sub">Vizio</span>
+    </button>
+    <button class="tv-pick btn" data-go="small">
+      <svg viewBox="0 0 64 44" class="tv-glyph small" aria-hidden="true"><rect x="10" y="6" width="44" height="26" rx="3"/><path d="M26 38h12"/></svg>
+      <span class="tv-name serif">Small TV</span>
+      <span class="tv-sub" id="small-sub">Insignia Fire TV</span>
+    </button>
+    <p class="link-state" id="link-state">Connecting…</p>
+  </section>
+
+  <!-- Small TV (Insignia Fire TV) -->
+  <section id="screen-small" class="screen" hidden>
+    <header class="bar">
+      <button class="back btn" data-go="home" aria-label="Back to TVs"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="serif title">Small TV</h2>
+      <span class="status" id="small-status"><i></i><b>…</b></span>
+    </header>
+
+    <div class="card pad notice" id="small-pair" hidden>
+      <h3 class="serif">Pair with the TV</h3>
+      <p class="muted">Trap needs a one-time PIN from the Fire TV.</p>
+      <div class="row">
+        <button class="btn" data-cmd='{"c":"tvpair"}'>Show PIN on TV</button>
+      </div>
+      <div class="row">
+        <input id="tv-pin" class="field" inputmode="numeric" maxlength="6" placeholder="PIN">
+        <button class="btn primary" data-action="tvpin">Pair</button>
+      </div>
+    </div>
+
+    <div class="dpad" data-target="small">
+      <button class="btn arrow up" data-key="up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="btn arrow left" data-key="left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="btn ok" data-key="ok">OK</button>
+      <button class="btn arrow right" data-key="right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="btn arrow down" data-key="down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+
+    <div class="grid3">
+      <button class="btn key" data-key="back"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2"/></svg><span>Back</span></button>
+      <button class="btn key" data-key="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button>
+      <button class="btn key accent" data-cmd='{"c":"trap"}'><span class="trap-t serif">T</span><span>Trap</span></button>
+    </div>
+    <div class="grid3">
+      <button class="btn key" data-key="rewind"><svg viewBox="0 0 24 24"><path d="M11 6L4 12l7 6zM20 6l-7 6 7 6z"/></svg><span>Rewind</span></button>
+      <button class="btn key" data-key="playpause"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM16 5v14M20 5v14"/></svg><span>Play/Pause</span></button>
+      <button class="btn key" data-key="ff"><svg viewBox="0 0 24 24"><path d="M13 6l7 6-7 6zM4 6l7 6-7 6z"/></svg><span>Forward</span></button>
+    </div>
+    <div class="grid3">
+      <button class="btn key" data-key="voldown" data-repeat><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 12h5"/></svg><span>Vol −</span></button>
+      <button class="btn key" data-key="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></svg><span>Mute</span></button>
+      <button class="btn key" data-key="volup" data-repeat><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 12h5M18.5 9.5v5"/></svg><span>Vol +</span></button>
+    </div>
+    <div class="grid2">
+      <button class="btn key" data-key="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/></svg><span>Sleep</span></button>
+      <button class="btn key" data-key="wake"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><span>Wake</span></button>
+    </div>
+
+    <p class="section-label">Apps</p>
+    <div class="apps" id="apps"></div>
+
+    <p class="section-label">Search</p>
+    <form class="row" id="search-form">
+      <input id="search-q" class="field" enterkeyhint="search" autocomplete="off" placeholder="Search the TV">
+      <button class="btn primary" type="submit">Search</button>
+    </form>
+
+    <p class="section-label">Room message</p>
+    <form class="row" id="message-form">
+      <input id="message-text" class="field" maxlength="140" enterkeyhint="send" autocomplete="off" placeholder="Shows at the top of Trap">
+      <button class="btn primary" type="submit">Save</button>
+    </form>
+    <button class="btn link" data-action="clear-message">Clear message</button>
+  </section>
+
+  <!-- Big TV (Vizio) -->
+  <section id="screen-big" class="screen" hidden>
+    <header class="bar">
+      <button class="back btn" data-go="home" aria-label="Back to TVs"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="serif title">Big TV</h2>
+      <span class="status" id="big-status"><i></i><b>…</b></span>
+    </header>
+
+    <div class="card pad notice" id="big-setup">
+      <h3 class="serif">Not set up yet</h3>
+      <p class="muted">The Big TV gets paired with the PIN it shows on screen. Until then these buttons don't do anything.</p>
+    </div>
+
+    <div id="big-controls">
+      <button class="btn power wide" data-big="power"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Power</span></button>
+      <div class="grid3">
+        <button class="btn key" data-big="voldown" data-repeat><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 12h5"/></svg><span>Vol −</span></button>
+        <button class="btn key" data-big="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></svg><span>Mute</span></button>
+        <button class="btn key" data-big="volup" data-repeat><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 12h5M18.5 9.5v5"/></svg><span>Vol +</span></button>
+      </div>
+      <p class="section-label">Input</p>
+      <div class="grid3" id="inputs"></div>
+      <div class="dpad" data-target="big">
+        <button class="btn arrow up" data-big="up" data-repeat aria-label="Up"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+        <button class="btn arrow left" data-big="left" data-repeat aria-label="Left"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button class="btn ok" data-big="ok">OK</button>
+        <button class="btn arrow right" data-big="right" data-repeat aria-label="Right"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button class="btn arrow down" data-big="down" data-repeat aria-label="Down"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      </div>
+      <div class="grid2">
+        <button class="btn key" data-big="back"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h11a5 5 0 010 10h-2"/></svg><span>Back</span></button>
+        <button class="btn key" data-big="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

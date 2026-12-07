@@ -1,0 +1,253 @@
+import { createRemote } from "./remote-core.js";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js";
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+
+// ---------------------------------------------------------------- theme (night 10 pm – 7 am)
+
+function applyTheme() {
+  const h = new Date().getHours();
+  const forced = /[#&?]theme=(day|night)/.exec(location.hash + "&" + location.search);
+  const night = forced ? forced[1] === "night"
+    : NIGHT_FROM > NIGHT_TO ? h >= NIGHT_FROM || h < NIGHT_TO : h >= NIGHT_FROM && h < NIGHT_TO;
+  document.documentElement.dataset.theme = night ? "night" : "day";
+  document.querySelector('meta[name="theme-color"]').content = night ? "#121212" : "#ffffff";
+  $("home-date").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+}
+applyTheme();
+setInterval(applyTheme, 60000);
+
+// ---------------------------------------------------------------- private key (from the pairing link, never in the repo)
+
+function keyFromUrl() {
+  const m = /(?:^|[#&?])k=([A-Za-z0-9_-]{20,})/.exec(location.hash + "&" + location.search);
+  return m ? m[1] : null;
+}
+let key = keyFromUrl() || store.get("trapKey");
+if (key) store.set("trapKey", key);
+
+// ---------------------------------------------------------------- screens
+
+let current = null;
+function show(name) {
+  for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== "screen-" + name;
+  current = name;
+  if (name === "big" || name === "small") store.set("lastTv", name);
+  window.scrollTo(0, 0);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// ---------------------------------------------------------------- relay + status
+
+let remote = null;
+let tvStatus = null;
+let linkState = "connecting";
+
+function renderStatus() {
+  const s = tvStatus;
+  const linkOk = linkState === "online";
+  const tvOnline = !!(s && s.online);
+
+  const small = $("small-status");
+  small.className = "status " + (linkOk && tvOnline ? (s.keys === "ready" ? "ok" : "warn") : "");
+  small.querySelector("b").textContent = !linkOk ? "Connecting" : !s ? "Checking" : !tvOnline ? "TV offline" : s.keys === "ready" ? "Online" : "Needs pairing";
+  $("small-pair").hidden = !(tvOnline && s.keys === "pair");
+  $("small-sub").textContent = tvOnline ? "Insignia Fire TV · online" : s ? "Insignia Fire TV · offline" : "Insignia Fire TV";
+
+  const bigReady = tvOnline && s.bigtv === "ready";
+  $("big-setup").hidden = bigReady;
+  $("big-controls").classList.toggle("disabled", !bigReady);
+  const big = $("big-status");
+  big.className = "status " + (bigReady ? "ok" : "warn");
+  big.querySelector("b").textContent = bigReady ? "Online" : s && s.bigtv === "pairing" ? "Pairing" : "Not set up";
+  const sub = $("big-sub");
+  sub.textContent = bigReady ? "Vizio · online" : "Not set up yet";
+  sub.classList.toggle("warn", !bigReady);
+
+  $("link-state").textContent = linkOk ? "Connected" : linkState === "offline" ? "Reconnecting…" : "Connecting…";
+}
+
+function startRemote() {
+  remote = createRemote({
+    key,
+    onStatus: (s) => { tvStatus = s; renderStatus(); },
+    onState: (st) => { linkState = st; renderStatus(); },
+  });
+  remote.connect();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") { applyTheme(); remote.wake(); }
+  });
+  window.addEventListener("pageshow", () => remote.wake());
+  window.addEventListener("online", () => remote.wake());
+}
+
+function send(cmd) {
+  if (!remote) return;
+  remote.send(cmd);
+  if (linkState !== "online") toast("Connecting to the relay…");
+}
+
+// ---------------------------------------------------------------- build dynamic pieces
+
+function buildApps() {
+  const box = $("apps");
+  for (const a of APPS) {
+    const b = document.createElement("button");
+    b.className = "app btn";
+    b.dataset.cmd = JSON.stringify({ c: "app", app: a.label });
+    b.innerHTML = `<img src="icons/apps/${a.icon}.png" alt=""><span></span>`;
+    b.querySelector("span").textContent = a.label;
+    box.appendChild(b);
+  }
+}
+
+function buildInputs() {
+  const box = $("inputs");
+  for (const i of BIG_TV_INPUTS) {
+    const b = document.createElement("button");
+    b.className = "btn key";
+    b.innerHTML = `<strong class="serif"></strong><span></span>`;
+    b.querySelector("strong").textContent = i.label;
+    b.querySelector("span").textContent = i.value || "HDMI ?";
+    if (i.value) b.dataset.cmd = JSON.stringify({ c: "big", input: i.value });
+    else b.disabled = true;
+    box.appendChild(b);
+  }
+}
+
+// ---------------------------------------------------------------- buttons: act on touch-down, repeat while held
+
+function commandFor(el) {
+  if (el.dataset.key) return { c: "key", k: el.dataset.key };
+  if (el.dataset.big) return { c: "big", k: el.dataset.big };
+  if (el.dataset.cmd) return JSON.parse(el.dataset.cmd);
+  return null;
+}
+
+let repeatDelay, repeatTimer;
+function stopRepeat() {
+  clearTimeout(repeatDelay);
+  clearInterval(repeatTimer);
+}
+
+function press(el) {
+  el.classList.add("pressed");
+  setTimeout(() => el.classList.remove("pressed"), 140);
+}
+
+function activate(el) {
+  if (el.disabled) return;
+  if (el.dataset.go) {
+    press(el);
+    show(el.dataset.go);
+    return;
+  }
+  if (el.dataset.action) return; // handled on click (forms and setup)
+  const cmd = commandFor(el);
+  if (!cmd) return;
+  press(el);
+  send(cmd);
+  if (el.hasAttribute("data-repeat")) {
+    stopRepeat();
+    repeatDelay = setTimeout(() => {
+      repeatTimer = setInterval(() => { press(el); send(cmd); }, 180);
+    }, 380);
+  }
+}
+
+// Remote keys fire on touch-down for an instant feel. Everything else (apps, screens) fires on release,
+// so starting a scroll on an app icon doesn't launch it. Every button animates on touch-down.
+document.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest(".btn");
+  if (!el || el.disabled) return;
+  if (el.dataset.key || el.dataset.big) {
+    el.dataset.downAt = Date.now();
+    activate(el);
+  } else {
+    press(el);
+  }
+}, { passive: true });
+for (const ev of ["pointerup", "pointercancel", "pointerleave"]) document.addEventListener(ev, stopRepeat);
+window.addEventListener("blur", stopRepeat);
+
+// Keyboard/accessibility clicks (no pointer) and the action buttons.
+document.addEventListener("click", (e) => {
+  const el = e.target.closest(".btn");
+  if (!el) return;
+  if (el.dataset.action) {
+    press(el);
+    runAction(el.dataset.action);
+    return;
+  }
+  const viaPointer = el.dataset.downAt && Date.now() - Number(el.dataset.downAt) < 1500;
+  if (!viaPointer && el.type !== "submit") activate(el);
+  delete el.dataset.downAt;
+});
+
+function runAction(a) {
+  if (a === "pair") {
+    const k = $("pair-key").value.trim().replace(/^.*k=/, "");
+    if (k.length < 20) return toast("That key looks too short");
+    key = k;
+    store.set("trapKey", key);
+    start();
+  } else if (a === "tvpin") {
+    const pin = $("tv-pin").value.trim();
+    if (!/^\d{4,6}$/.test(pin)) return toast("Enter the PIN from the TV");
+    send({ c: "tvpin", pin });
+    $("tv-pin").value = "";
+    toast("Pairing…");
+  } else if (a === "clear-message") {
+    $("message-text").value = "";
+    send({ c: "message", text: "" });
+    toast("Message cleared");
+  }
+}
+
+$("search-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("search-q").value.trim();
+  if (!q) return;
+  send({ c: "search", q });
+  $("search-q").blur();
+  toast("Searching on the TV");
+});
+
+$("message-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("message-text").value.trim();
+  send({ c: "message", text });
+  $("message-text").blur();
+  toast(text ? "Message saved" : "Message cleared");
+});
+
+// ---------------------------------------------------------------- start
+
+function start() {
+  if (!key) {
+    show("pair");
+    return;
+  }
+  if (!remote) startRemote();
+  renderStatus();
+  // "tv=small" / "tv=big" in the link opens that remote directly; otherwise reopen the last TV used.
+  const linked = /[#&?]tv=(big|small)/.exec(location.hash + "&" + location.search);
+  const last = linked ? linked[1] : store.get("lastTv");
+  show(last === "big" || last === "small" ? last : "home");
+}
+
+buildApps();
+buildInputs();
+start();
