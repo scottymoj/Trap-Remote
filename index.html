@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <!-- Pairing: shown until this phone has the private key from your link -->
@@ -128,13 +128,11 @@
       <span class="status" id="big-status"><i></i><b>…</b></span>
     </header>
 
-    <div class="card pad notice" id="big-setup">
-      <h3 class="serif">Not set up yet</h3>
-      <p class="muted">The Big TV gets paired with the PIN it shows on screen. Until then these buttons don't do anything.</p>
-    </div>
-
     <div id="big-controls">
-      <button class="btn power wide" data-big="power"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Power</span></button>
+      <div class="grid2">
+        <button class="btn power" data-big="on"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Power on</span></button>
+        <button class="btn power" data-big="off"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Power off</span></button>
+      </div>
       <div class="grid3">
         <button class="btn key" data-big="voldown" data-repeat><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 12h5"/></svg><span>Vol −</span></button>
         <button class="btn key" data-big="mute"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l5 6M21 9l-5 6"/></svg><span>Mute</span></button>
@@ -157,6 +155,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>

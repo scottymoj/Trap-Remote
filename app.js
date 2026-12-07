@@ -1,5 +1,5 @@
-import { createRemote } from "./remote-core.js?v=5";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=5";
+import { createRemote } from "./remote-core.js?v=6";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=6";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -66,15 +66,14 @@ function renderStatus() {
   $("small-pair").hidden = !(tvOnline && s.keys === "pair");
   $("small-sub").textContent = tvOnline ? "Insignia Fire TV · online" : s ? "Insignia Fire TV · offline" : "Insignia Fire TV";
 
+  // Big TV commands go through the Insignia, so the Big TV is reachable when the Insignia is online.
   const bigReady = tvOnline && s.bigtv === "ready";
-  $("big-setup").hidden = bigReady;
-  $("big-controls").classList.toggle("disabled", !bigReady);
   const big = $("big-status");
-  big.className = "status " + (bigReady ? "ok" : "warn");
-  big.querySelector("b").textContent = bigReady ? "Online" : s && s.bigtv === "pairing" ? "Pairing" : "Not set up";
+  big.className = "status " + (bigReady ? "ok" : linkOk && s ? "warn" : "");
+  big.querySelector("b").textContent = !linkOk ? "Connecting" : !s ? "Checking" : bigReady ? "Online" : "Offline";
   const sub = $("big-sub");
-  sub.textContent = bigReady ? "Vizio · online" : "Not set up yet";
-  sub.classList.toggle("warn", !bigReady);
+  sub.textContent = bigReady ? "Vizio · online" : "Vizio";
+  sub.classList.remove("warn");
 
   $("link-state").textContent = linkOk ? "Connected" : linkState === "offline" ? "Reconnecting…" : "Connecting…";
 }
@@ -120,7 +119,7 @@ function buildInputs() {
     b.className = "btn key";
     b.innerHTML = `<strong class="serif"></strong><span></span>`;
     b.querySelector("strong").textContent = i.label;
-    b.querySelector("span").textContent = i.value || "HDMI ?";
+    b.querySelector("span").textContent = i.port || i.value || "Not set";
     if (i.value) b.dataset.cmd = JSON.stringify({ c: "big", input: i.value });
     else b.disabled = true;
     box.appendChild(b);

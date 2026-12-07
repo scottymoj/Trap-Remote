@@ -1,11 +1,11 @@
 // Trap Remote settings you can edit. (Your private key is NOT here: it comes from your pairing link.)
 
-// Big TV (Vizio) inputs. Set each value to the input name the Vizio uses, e.g. "HDMI-1",
-// once you know which HDMI port each one is plugged into. Buttons with null stay disabled.
+// Big TV (Vizio) inputs. "value" is the name this Vizio's firmware accepts: lowercase, no dash
+// ("hdmi1", "hdmi2", "hdmi3", "cast" for SmartCast). A button with value null stays disabled.
 export const BIG_TV_INPUTS = [
-  { label: "Xbox", value: null },
-  { label: "Wii", value: null },
-  { label: "Cable", value: null },
+  { label: "Xbox", value: "hdmi1", port: "HDMI 1" },
+  { label: "Wii", value: "hdmi2", port: "HDMI 2" },
+  { label: "Cable", value: null, port: "Not connected" },
 ];
 
 // The Small TV's apps, in the same order as the Trap menu. "label" must match Trap exactly.
