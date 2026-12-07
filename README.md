@@ -23,7 +23,7 @@ installs to the iPhone home screen as **Trap Remote**.
 | `remote-core.js` | Relay connection and command signing |
 | `config.js` | Things you can edit: Big TV input names, the app list |
 | `manifest.webmanifest` | Home-screen app settings |
-| `icons/` | App icon and the 15 streaming-app icons |
+| `icons/` | App icons (`icon-180/192/512.png`) and the 15 streaming-app icons |
 
 ## Editing the Big TV inputs
 
