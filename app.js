@@ -1,5 +1,5 @@
-import { createRemote } from "./remote-core.js";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js";
+import { createRemote } from "./remote-core.js?v=3";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=3";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -167,34 +167,56 @@ function activate(el) {
   }
 }
 
-// Remote keys fire on touch-down for an instant feel. Everything else (apps, screens) fires on release,
-// so starting a scroll on an app icon doesn't launch it. Every button animates on touch-down.
+// Remote keys fire on touch-down for an instant feel. Everything else (screens, apps, setup) fires when
+// the finger lifts without having moved, so starting a scroll on an app icon doesn't launch it.
+// Taps are detected from pointer events directly rather than "click", which iPhones deliver less reliably.
+let tapEl = null, tapX = 0, tapY = 0, lastTapAt = 0;
+
 document.addEventListener("pointerdown", (e) => {
   const el = e.target.closest(".btn");
   if (!el || el.disabled) return;
   if (el.dataset.key || el.dataset.big) {
-    el.dataset.downAt = Date.now();
+    tapEl = null;
     activate(el);
   } else {
     press(el);
+    tapEl = el;
+    tapX = e.clientX;
+    tapY = e.clientY;
   }
 }, { passive: true });
-for (const ev of ["pointerup", "pointercancel", "pointerleave"]) document.addEventListener(ev, stopRepeat);
+
+document.addEventListener("pointerup", (e) => {
+  stopRepeat();
+  const el = tapEl;
+  tapEl = null;
+  if (!el) return;
+  if (Math.hypot(e.clientX - tapX, e.clientY - tapY) > 14) return;   // it was a scroll, not a tap
+  lastTapAt = Date.now();
+  tapped(el);
+});
+document.addEventListener("pointercancel", () => { tapEl = null; stopRepeat(); });
 window.addEventListener("blur", stopRepeat);
 
-// Keyboard/accessibility clicks (no pointer) and the action buttons.
+function tapped(el) {
+  if (el.disabled) return;
+  if (el.dataset.action) return runAction(el.dataset.action);
+  if (el.getAttribute("type") === "submit" && el.closest("form")) return el.closest("form").requestSubmit();
+  activate(el);
+}
+
+// Keyboard and accessibility activation (no pointer involved).
 document.addEventListener("click", (e) => {
   const el = e.target.closest(".btn");
   if (!el) return;
-  if (el.dataset.action) {
-    press(el);
-    runAction(el.dataset.action);
+  if (el.getAttribute("type") === "submit" && el.closest("form")) {
+    e.preventDefault();          // forms are submitted by tapped(), or by the keyboard's Go key
+    if (Date.now() - lastTapAt > 800) el.closest("form").requestSubmit();
     return;
   }
-  const viaPointer = el.dataset.downAt && Date.now() - Number(el.dataset.downAt) < 1500;
-  const formSubmit = el.getAttribute("type") === "submit" && el.closest("form");
-  if (!viaPointer && !formSubmit) activate(el);
-  delete el.dataset.downAt;
+  if (Date.now() - lastTapAt < 800) return;   // already handled by the tap
+  if (el.dataset.key || el.dataset.big) return activate(el);
+  tapped(el);
 });
 
 function runAction(a) {
