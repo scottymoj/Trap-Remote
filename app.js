@@ -1,4 +1,5 @@
 import { createRemote } from "./remote-core.js?v=6";
+import { MiniMickey } from "./mickey.js?v=7";
 import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=6";
 
 const $ = (id) => document.getElementById(id);
@@ -75,8 +76,44 @@ function renderStatus() {
   sub.textContent = bigReady ? "Vizio · online" : "Vizio";
   sub.classList.remove("warn");
 
+  renderMickey(tvOnline ? s.mickey : null);
   $("link-state").textContent = linkOk ? "Connected" : linkState === "offline" ? "Reconnecting…" : "Connecting…";
 }
+
+// ---------------------------------------------------------------- Mickey
+
+const minis = [...document.querySelectorAll("[data-mickey]")].map((el) => new MiniMickey(el, { jerseyBase: "jerseys/" }));
+
+const LOOKS = {
+  plain: "Classic sweater", christmas: "Christmas sweater", newyear: "New Year's party hat", spring: "Spring shades",
+  halloween: "Pumpkin hat", thanksgiving: "Pilgrim hat", stpatricks: "St. Patrick's green", july4: "Uncle Sam hat",
+  superbowl: "Super Bowl foam finger", worldcup: "World Cup scarf", marchmadness: "March Madness warm-ups",
+  birthday: "Birthday party hat", summer: "Beach day", finals: "Finals week glasses", lastday: "Grad cap",
+  scarf: "Giants scarf (rivalry week)", "giants+scarf": "Giants jersey + scarf", qpr: "QPR jersey", giants: "Giants jersey",
+  "villanova-1": "Villanova #1", "villanova-15": "Villanova #15", nycfc: "NYCFC jersey", usa: "USA jersey",
+  "usa-retro": "USA retro jersey", arsenal: "Arsenal jersey", knicks: "Knicks jersey", islanders: "Islanders jersey",
+};
+const POSES = { celebrate: "celebrating", melt: "melting", panic: "can't look", walk: "on patrol" };
+
+function renderMickey(m) {
+  const outfit = m && m.outfit ? m.outfit : null;
+  for (const mini of minis) mini.set(outfit || "plain", m && m.pose ? m.pose : "idle");
+  const look = outfit ? (LOOKS[outfit] || outfit) + (POSES[m.pose] ? " · " + POSES[m.pose] : "") : "TV offline";
+  document.querySelectorAll("[data-mickey-look]").forEach((el) => (el.textContent = look));
+}
+
+document.querySelectorAll("[data-mickey-say]").forEach((form) => {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = form.querySelector("input");
+    const text = input.value.trim();
+    if (!text) return;
+    send({ c: "mickey", say: text });
+    input.value = "";
+    input.blur();
+    toast("Mickey's saying it on the TV");
+  });
+});
 
 function startRemote() {
   remote = createRemote({
@@ -246,6 +283,9 @@ function runAction(a) {
     send({ c: "tvpin", pin });
     $("tv-pin").value = "";
     toast("Pairing…");
+  } else if (a === "poke-mickey") {
+    send({ c: "mickey" });
+    toast("Poked Mickey");
   } else if (a === "clear-message") {
     $("message-text").value = "";
     send({ c: "message", text: "" });

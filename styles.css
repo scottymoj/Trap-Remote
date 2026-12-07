@@ -150,3 +150,20 @@ body {
   opacity: 0; transition: opacity 160ms, transform 160ms; pointer-events: none; white-space: nowrap;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* Mickey */
+.mickey-card { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 8px; margin-bottom: 8px; }
+.mickey-fig { width: 76px; height: 100px; flex: none; }
+.mickey-fig svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.mickey-fig[data-pose="idle"] svg { animation: mk-sway 3.6s ease-in-out infinite; transform-origin: 50% 92%; }
+.mickey-fig[data-pose="panic"] svg { animation: mk-shake 0.18s linear infinite; }
+.mickey-fig[data-pose="celebrate"] svg { animation: mk-bounce 0.56s ease-in-out infinite; }
+@keyframes mk-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes mk-shake { 0%, 100% { transform: translateX(-1.5px); } 50% { transform: translateX(1.5px); } }
+@keyframes mk-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .mickey-fig svg { animation: none !important; } }
+.mickey-body { flex: 1; min-width: 0; }
+.mickey-look { margin: 4px 0 10px; font-size: 17px; font-weight: 700; }
+.mickey-body .btn.primary { min-height: 42px; }
+.mickey-say .field { flex: 1; min-width: 0; }
+.mickey-say .btn.primary { flex: none; }

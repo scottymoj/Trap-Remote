@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
   <!-- Pairing: shown until this phone has the private key from your link -->
@@ -62,6 +62,20 @@
       <h2 class="serif title">Small TV</h2>
       <span class="status" id="small-status"><i></i><b>…</b></span>
     </header>
+
+    <!-- Mickey: mirrors the TV's outfit and pose -->
+    <div class="card mickey-card">
+      <div class="mickey-fig" data-mickey aria-hidden="true"></div>
+      <div class="mickey-body">
+        <p class="kicker">Mickey</p>
+        <p class="serif mickey-look" data-mickey-look>Checking his outfit…</p>
+        <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+      </div>
+    </div>
+    <form class="row mickey-say" data-mickey-say>
+      <input class="field" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Make Mickey say it">
+      <button class="btn primary" type="submit">Say</button>
+    </form>
 
     <div class="card pad notice" id="small-pair" hidden>
       <h3 class="serif">Pair with the TV</h3>
@@ -128,6 +142,20 @@
       <span class="status" id="big-status"><i></i><b>…</b></span>
     </header>
 
+    <!-- Mickey: mirrors the TV's outfit and pose -->
+    <div class="card mickey-card">
+      <div class="mickey-fig" data-mickey aria-hidden="true"></div>
+      <div class="mickey-body">
+        <p class="kicker">Mickey</p>
+        <p class="serif mickey-look" data-mickey-look>Checking his outfit…</p>
+        <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+      </div>
+    </div>
+    <form class="row mickey-say" data-mickey-say>
+      <input class="field" maxlength="160" enterkeyhint="send" autocomplete="off" placeholder="Make Mickey say it">
+      <button class="btn primary" type="submit">Say</button>
+    </form>
+
     <div id="big-controls">
       <div class="grid2">
         <button class="btn power" data-big="on"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 6.3a8 8 0 1011.4 0"/></svg><span>Power on</span></button>
@@ -155,6 +183,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=6"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
