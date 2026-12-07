@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
   <!-- Pairing: shown until this phone has the private key from your link -->
@@ -52,7 +52,29 @@
       <span class="tv-name serif">Small TV</span>
       <span class="tv-sub" id="small-sub">Insignia Fire TV</span>
     </button>
+    <button class="tv-pick btn closet-pick" data-go="closet">
+      <span class="mini-closet" data-closet-thumb aria-hidden="true"></span>
+      <span class="tv-name serif">Mickey's Closet</span>
+      <span class="tv-sub" data-closet-mode>Pick his outfit</span>
+    </button>
     <p class="link-state" id="link-state">Connecting…</p>
+  </section>
+
+  <!-- Mickey's Closet -->
+  <section id="screen-closet" class="screen" hidden>
+    <header class="bar">
+      <button class="back btn" data-go="last" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="serif title">Mickey's Closet</h2>
+    </header>
+    <div class="card closet-head">
+      <div>
+        <p class="kicker">Mode</p>
+        <p class="serif closet-mode" data-closet-mode>Auto</p>
+      </div>
+      <button class="btn primary" data-action="closet-auto">Auto</button>
+    </div>
+    <p class="muted closet-note">A pick lasts until midnight, then he goes back to his automatic jersey and holiday rules.</p>
+    <div class="closet-grid" id="closet-grid"></div>
   </section>
 
   <!-- Small TV (Insignia Fire TV) -->
@@ -60,7 +82,7 @@
     <header class="bar">
       <button class="back btn" data-go="home" aria-label="Back to TVs"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2 class="serif title">Small TV</h2>
-      <span class="status" id="small-status"><i></i><b>…</b></span>
+      <span class="status" id="small-status"><i></i><b>…</b><small></small></span>
     </header>
 
     <!-- Mickey: mirrors the TV's outfit and pose -->
@@ -69,7 +91,10 @@
       <div class="mickey-body">
         <p class="kicker">Mickey</p>
         <p class="serif mickey-look" data-mickey-look>Checking his outfit…</p>
-        <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+        <div class="mickey-actions">
+          <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+          <button class="btn" data-go="closet">Closet</button>
+        </div>
       </div>
     </div>
     <form class="row mickey-say" data-mickey-say>
@@ -139,7 +164,7 @@
     <header class="bar">
       <button class="back btn" data-go="home" aria-label="Back to TVs"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2 class="serif title">Big TV</h2>
-      <span class="status" id="big-status"><i></i><b>…</b></span>
+      <span class="status" id="big-status"><i></i><b>…</b><small></small></span>
     </header>
 
     <!-- Mickey: mirrors the TV's outfit and pose -->
@@ -148,7 +173,10 @@
       <div class="mickey-body">
         <p class="kicker">Mickey</p>
         <p class="serif mickey-look" data-mickey-look>Checking his outfit…</p>
-        <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+        <div class="mickey-actions">
+          <button class="btn primary" data-action="poke-mickey">Poke Mickey</button>
+          <button class="btn" data-go="closet">Closet</button>
+        </div>
       </div>
     </div>
     <form class="row mickey-say" data-mickey-say>
@@ -183,6 +211,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>

@@ -84,9 +84,12 @@ body {
 .title { font-size: 30px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
 .status { display: inline-flex; align-items: center; gap: 6px; font: 700 10px var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
 .status i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
-.status.ok i { background: var(--live); }
+.status.ok i { background: #1f9d55; box-shadow: 0 0 0 3px rgba(31,157,85,.18); }
 .status.ok b { color: var(--ink); }
-.status.warn i { background: var(--accent); }
+.status.warn i { background: #e0a100; }
+.status.bad i { background: #d93a2f; }
+.status.bad b { color: #d93a2f; }
+.status small { font: 500 10px var(--sans); letter-spacing: 0; text-transform: none; color: var(--muted); }
 
 /* D-pad */
 .dpad {
@@ -167,3 +170,20 @@ body {
 .mickey-body .btn.primary { min-height: 42px; }
 .mickey-say .field { flex: 1; min-width: 0; }
 .mickey-say .btn.primary { flex: none; }
+
+.mickey-actions { display: flex; gap: 8px; }
+.mickey-actions .btn:not(.primary) { min-height: 42px; padding: 0 16px; font-weight: 700; }
+
+/* Mickey's Closet */
+.closet-pick .mini-closet { grid-row: 1 / 3; width: 46px; height: 60px; }
+.closet-pick .mini-closet svg { width: 100%; height: 100%; }
+.closet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.closet-mode { margin: 4px 0 0; font-size: 20px; font-weight: 800; }
+.closet-head .btn.on { background: var(--accent); border-color: var(--accent); }
+.closet-note { font-size: 13px; }
+.closet-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-bottom: 24px; }
+.closet-item { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px 10px; font-size: 12px; font-weight: 600; min-width: 0; }
+.closet-item span:last-child { text-align: center; line-height: 1.2; }
+.closet-fig { width: 64px; height: 84px; }
+.closet-fig svg { width: 100%; height: 100%; }
+.closet-item.on { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }

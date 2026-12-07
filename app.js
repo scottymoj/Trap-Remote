@@ -1,6 +1,6 @@
-import { createRemote } from "./remote-core.js?v=6";
-import { MiniMickey } from "./mickey.js?v=7";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=6";
+import { createRemote } from "./remote-core.js?v=8";
+import { MiniMickey, mickeySVG } from "./mickey.js?v=8";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=8";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -35,6 +35,10 @@ if (key) store.set("trapKey", key);
 
 let current = null;
 function show(name) {
+  if (name === "last") {
+    const last = store.get("lastTv");
+    name = last === "big" || last === "small" ? last : "home";
+  }
   for (const s of document.querySelectorAll(".screen")) s.hidden = s.id !== "screen-" + name;
   current = name;
   if (name === "big" || name === "small") store.set("lastTv", name);
@@ -56,29 +60,53 @@ let remote = null;
 let tvStatus = null;
 let linkState = "connecting";
 
+let statusSeenAt = 0;   // when we last heard the TV's heartbeat (every 30 s)
+
+function ago(ms) {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + "s ago";
+  if (s < 3600) return Math.round(s / 60) + "m ago";
+  return Math.round(s / 3600) + "h ago";
+}
+
+/** green: online, heartbeat in the last 60 s · yellow: reconnecting · red: offline */
+function tvState() {
+  const s = tvStatus;
+  if (linkState !== "online") return { cls: "warn", text: "Reconnecting" };
+  if (!s) return { cls: "warn", text: "Checking" };
+  const fresh = Date.now() - statusSeenAt < 60000;
+  if (s.online && fresh) return { cls: "ok", text: "Online" };
+  return { cls: "bad", text: "Offline" };
+}
+
+function setDot(id, st, seen) {
+  const el = $(id);
+  el.className = "status " + st.cls;
+  el.querySelector("b").textContent = st.text;
+  el.querySelector("small").textContent = seen ? "· " + seen : "";
+}
+
 function renderStatus() {
   const s = tvStatus;
-  const linkOk = linkState === "online";
-  const tvOnline = !!(s && s.online);
+  const st = tvState();
+  const seen = statusSeenAt ? "seen " + ago(Date.now() - statusSeenAt) : "";
+  const tvOnline = st.cls === "ok";
 
-  const small = $("small-status");
-  small.className = "status " + (linkOk && tvOnline ? (s.keys === "ready" ? "ok" : "warn") : "");
-  small.querySelector("b").textContent = !linkOk ? "Connecting" : !s ? "Checking" : !tvOnline ? "TV offline" : s.keys === "ready" ? "Online" : "Needs pairing";
+  setDot("small-status", s && s.keys !== "ready" && tvOnline ? { cls: "warn", text: "Needs pairing" } : st, seen);
   $("small-pair").hidden = !(tvOnline && s.keys === "pair");
-  $("small-sub").textContent = tvOnline ? "Insignia Fire TV · online" : s ? "Insignia Fire TV · offline" : "Insignia Fire TV";
+  $("small-sub").textContent = "Insignia Fire TV · " + st.text.toLowerCase();
 
-  // Big TV commands go through the Insignia, so the Big TV is reachable when the Insignia is online.
-  const bigReady = tvOnline && s.bigtv === "ready";
-  const big = $("big-status");
-  big.className = "status " + (bigReady ? "ok" : linkOk && s ? "warn" : "");
-  big.querySelector("b").textContent = !linkOk ? "Connecting" : !s ? "Checking" : bigReady ? "Online" : "Offline";
-  const sub = $("big-sub");
-  sub.textContent = bigReady ? "Vizio · online" : "Vizio";
-  sub.classList.remove("warn");
+  // Big TV commands go through the Insignia, so the Big TV is reachable when the Insignia is.
+  const bigSt = tvOnline && s.bigtv !== "ready" ? { cls: "bad", text: "Not paired" } : st;
+  setDot("big-status", bigSt, seen);
+  $("big-sub").textContent = "Vizio · " + bigSt.text.toLowerCase();
+  $("big-sub").classList.remove("warn");
 
   renderMickey(tvOnline ? s.mickey : null);
-  $("link-state").textContent = linkOk ? "Connected" : linkState === "offline" ? "Reconnecting…" : "Connecting…";
+  $("link-state").textContent = linkState === "online" ? "Connected" : "Reconnecting…";
 }
+
+setInterval(renderStatus, 5000);
 
 // ---------------------------------------------------------------- Mickey
 
@@ -95,7 +123,54 @@ const LOOKS = {
 };
 const POSES = { celebrate: "celebrating", melt: "melting", panic: "can't look", walk: "on patrol" };
 
+// ---------------------------------------------------------------- Mickey's Closet
+
+const CLOSET = [
+  ["christmas", "Christmas sweater"], ["newyear", "Party hat"], ["spring", "Sunglasses"],
+  ["qpr", "QPR"], ["usa", "USA"], ["usa-retro", "USA retro"], ["nycfc", "NYCFC"], ["arsenal", "Arsenal"],
+  ["giants", "Giants"], ["islanders", "Islanders"], ["knicks", "Knicks"], ["villanova-1", "Villanova #1"],
+  ["villanova-15", "Villanova #15"],
+  ["halloween", "Halloween"], ["thanksgiving", "Thanksgiving"], ["stpatricks", "St. Patrick's"], ["july4", "4th of July"],
+  ["superbowl", "Super Bowl"], ["worldcup", "World Cup"], ["marchmadness", "March Madness"], ["birthday", "Birthday"],
+  ["summer", "Beach day"], ["finals", "Finals week"], ["lastday", "Last day"], ["scarf", "Giants scarf"],
+  ["giants+scarf", "Giants + scarf"], ["plain", "Classic sweater"],
+];
+let closetPending = null;
+
+function buildCloset() {
+  const grid = $("closet-grid");
+  CLOSET.forEach(([id, label], i) => {
+    const b = document.createElement("button");
+    b.className = "btn closet-item";
+    b.dataset.outfit = id;
+    b.innerHTML = `<span class="closet-fig">${mickeySVG({ outfit: id, frame: "idle", id: "c" + i })}</span><span></span>`;
+    b.querySelector("span:last-child").textContent = label;
+    b.addEventListener("click", () => {
+      closetPending = id;
+      send({ c: "mickeyoutfit", outfit: id });
+      markCloset(id, "picked");
+      toast("Mickey's changing into " + label);
+    });
+    grid.appendChild(b);
+  });
+}
+
+function markCloset(outfit, mode) {
+  document.querySelectorAll(".closet-item").forEach((b) => b.classList.toggle("on", b.dataset.outfit === outfit && mode === "picked"));
+  const text = !outfit ? "TV offline" : mode === "picked" ? "Picked by Scooter" : "Auto";
+  document.querySelectorAll("[data-closet-mode]").forEach((el) => (el.textContent = text));
+  document.querySelector("[data-action=closet-auto]").classList.toggle("on", mode !== "picked");
+}
+
+let thumbOutfit = null;
 function renderMickey(m) {
+  if (m && m.outfit) {
+    if (!closetPending || closetPending === m.outfit || closetPending === "auto") { closetPending = null; markCloset(m.outfit, m.mode); }
+    if (thumbOutfit !== m.outfit) {
+      thumbOutfit = m.outfit;
+      document.querySelectorAll("[data-closet-thumb]").forEach((el) => (el.innerHTML = mickeySVG({ outfit: m.outfit, frame: "idle", id: "t" })));
+    }
+  } else if (!m) markCloset(null, "auto");
   const outfit = m && m.outfit ? m.outfit : null;
   for (const mini of minis) mini.set(outfit || "plain", m && m.pose ? m.pose : "idle");
   const look = outfit ? (LOOKS[outfit] || outfit) + (POSES[m.pose] ? " · " + POSES[m.pose] : "") : "TV offline";
@@ -118,7 +193,13 @@ document.querySelectorAll("[data-mickey-say]").forEach((form) => {
 function startRemote() {
   remote = createRemote({
     key,
-    onStatus: (s) => { tvStatus = s; renderStatus(); },
+    onStatus: (s, at) => {
+      tvStatus = s;
+      // The retained copy we get on connecting can be old; its own timestamp says when the TV sent it.
+      statusSeenAt = s.ts && Math.abs(at - s.ts) > 5000 ? Math.min(at, s.ts) : at;
+      renderStatus();
+    },
+    onFail: (cmd) => toast(cmd.c === "key" ? "TV didn't respond" : "TV didn't get that. Try again"),
     onState: (st) => { linkState = st; renderStatus(); },
   });
   remote.connect();
@@ -283,6 +364,11 @@ function runAction(a) {
     send({ c: "tvpin", pin });
     $("tv-pin").value = "";
     toast("Pairing…");
+  } else if (a === "closet-auto") {
+    closetPending = "auto";
+    send({ c: "mickeyoutfit", outfit: "auto" });
+    markCloset(thumbOutfit, "auto");
+    toast("Mickey's back on auto");
   } else if (a === "poke-mickey") {
     send({ c: "mickey" });
     toast("Poked Mickey");
@@ -327,4 +413,5 @@ function start() {
 
 buildApps();
 buildInputs();
+buildCloset();
 start();

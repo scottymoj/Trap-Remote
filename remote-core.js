@@ -43,7 +43,11 @@ function packet(type, body) {
   return new Uint8Array([type, ...len, ...body]);
 }
 
-export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
+const PING_MS = 10000;        // ping the broker every 10 s...
+const SILENCE_MS = 15000;     // ...and treat 15 s with nothing back as a dead connection
+const ACK_MS = 2000;          // the TV acks every command; no ack in 2 s means resend once (same ID)
+
+export function createRemote({ key, onStatus = () => {}, onState = () => {}, onFail = () => {} }) {
   let ws = null;
   let connected = false;
   let brokerIndex = 0;
@@ -55,6 +59,7 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
   let hmacKey = null;
   let stopped = false;
   let lastRx = 0;
+  const pending = new Map();   // command ID -> { bytes, timer, resent }
 
   const ready = (async () => {
     topic = await topicFor(key);
@@ -76,9 +81,14 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
       if (body[1] !== 0) return ws.close();
       connected = true;
       setState("online");
-      raw(packet(0x82, [0, 1, ...str(topic + "/status"), 0]));
+      raw(packet(0x82, [0, 1, ...str(topic + "/status"), 0, ...str(topic + "/ack"), 0]));
       clearInterval(pingTimer);
-      pingTimer = setInterval(() => raw(packet(0xc0, [])), 20000);
+      lastRx = Date.now();
+      pingTimer = setInterval(() => {
+        // A socket can look open while nothing gets through (phone asleep, Wi-Fi to cellular). Drop it fast.
+        if (Date.now() - lastRx > SILENCE_MS) return restart();
+        raw(packet(0xc0, []));
+      }, PING_MS);
       // Send what was tapped while connecting, but never stale key presses: a burst of old
       // presses arriving at once would move the TV on its own after you stopped.
       const now = Date.now();
@@ -86,12 +96,19 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
       queue = [];
       q.forEach((item) => raw(item.bytes));
     } else if (kind === 3) {
-      // PUBLISH (status)
+      // PUBLISH: the TV's status (retained, refreshed every 30 s) or an ack for a command
       const tlen = (body[0] << 8) | body[1];
+      const name = dec.decode(body.slice(2, 2 + tlen));
       let off = 2 + tlen;
       if ((type >> 1) & 3) off += 2;
       try {
-        onStatus(JSON.parse(dec.decode(body.slice(off))));
+        const msg = JSON.parse(dec.decode(body.slice(off)));
+        if (name.endsWith("/ack")) {
+          const p = pending.get(msg.n);
+          if (p) { clearTimeout(p.timer); pending.delete(msg.n); }
+        } else {
+          onStatus(msg, Date.now());
+        }
       } catch (e) {}
     }
   }
@@ -146,19 +163,53 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
     sock.onerror = () => sock.close();
   }
 
-  async function send(cmd) {
-    await ready;
-    const p = JSON.stringify({ ...cmd, ts: Date.now(), n: randomHex(8) });
-    const sig = hex(await crypto.subtle.sign("HMAC", hmacKey, enc.encode(p)));
-    const bytes = packet(0x30, [...str(topic), ...enc.encode(JSON.stringify({ p, s: sig }))]);
+  function restart() {
+    if (!ws) return connect();
+    connected = false;
+    const old = ws;
+    ws = null;
+    clearInterval(pingTimer);
+    setState("connecting");
+    try { old.close(); } catch (e) {}
+    brokerIndex++;
+    connect();
+  }
+
+  function deliver(bytes, key) {
     if (connected) raw(bytes);
     else {
-      const key = cmd.c === "key" || cmd.c === "big";
       if (key) queue = queue.filter((item) => !item.key);   // keep at most one pending key press
       queue.push({ bytes, at: Date.now(), key });
       if (queue.length > 10) queue.shift();
       connect();
     }
+  }
+
+  async function send(cmd) {
+    await ready;
+    const id = randomHex(8);
+    const p = JSON.stringify({ ...cmd, ts: Date.now(), n: id });
+    const sig = hex(await crypto.subtle.sign("HMAC", hmacKey, enc.encode(p)));
+    const bytes = packet(0x30, [...str(topic), ...enc.encode(JSON.stringify({ p, s: sig }))]);
+    const key = cmd.c === "key" || cmd.c === "big";
+    deliver(bytes, key);
+    // Wait for the TV's ack; resend once with the same ID (the TV runs each ID only once).
+    const entry = { bytes, resent: false, timer: null };
+    const check = () => {
+      if (!pending.has(id)) return;
+      if (!entry.resent) {
+        entry.resent = true;
+        if (Date.now() - lastRx > 4000) restart();   // quiet socket: probably dead, reconnect before resending
+        deliver(bytes, key);
+        entry.timer = setTimeout(check, ACK_MS);
+      } else {
+        pending.delete(id);
+        onFail(cmd);
+      }
+    };
+    entry.timer = setTimeout(check, ACK_MS);
+    pending.set(id, entry);
+    if (pending.size > 100) pending.delete(pending.keys().next().value);
   }
 
   function close() {
@@ -174,9 +225,8 @@ export function createRemote({ key, onStatus = () => {}, onState = () => {} }) {
 
   // Call when the app comes back to the front: iOS freezes pages, leaving sockets that look open but are dead.
   function wake() {
-    if (ws && ws.readyState === 1 && Date.now() - lastRx > 45000) {
-      connected = false;
-      ws.close();
+    if (ws && ws.readyState === 1 && Date.now() - lastRx > SILENCE_MS) {
+      restart();
     } else if (!ws || ws.readyState > 1) {
       connect();
     }
