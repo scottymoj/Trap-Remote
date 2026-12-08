@@ -1,6 +1,6 @@
-import { createRemote } from "./remote-core.js?v=10";
-import { MiniMickey, mickeySVG } from "./mickey.js?v=10";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=10";
+import { createRemote } from "./remote-core.js?v=11";
+import { MiniMickey, mickeySVG } from "./mickey.js?v=11";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=11";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -118,7 +118,7 @@ const LOOKS = {
   halloween: "Pumpkin hat", thanksgiving: "Pilgrim hat", stpatricks: "St. Patrick's green", july4: "Uncle Sam hat",
   superbowl: "Super Bowl foam finger", worldcup: "World Cup scarf", marchmadness: "March Madness warm-ups",
   birthday: "Birthday party hat", summer: "Beach day", finals: "Finals week glasses", lastday: "Grad cap",
-  scarf: "Giants scarf (rivalry week)", "giants+scarf": "Giants jersey + scarf", qpr: "QPR jersey", giants: "Giants jersey",
+  scarf: "Giants scarf (rivalry week)", "giants+scarf": "Giants jersey + scarf", qpr: "QPR jersey", "qpr-classic": "QPR classic jersey", giants: "Giants jersey",
   "villanova-1": "Villanova #1", "villanova-15": "Villanova #15", nycfc: "NYCFC jersey", usa: "USA jersey",
   "usa-retro": "USA retro jersey", arsenal: "Arsenal jersey", knicks: "Knicks jersey", islanders: "Islanders jersey",
 };
@@ -128,7 +128,7 @@ const POSES = { celebrate: "celebrating", melt: "melting", panic: "can't look", 
 
 const CLOSET = [
   ["christmas", "Christmas sweater"], ["newyear", "Party hat"], ["spring", "Sunglasses"],
-  ["qpr", "QPR"], ["usa", "USA"], ["usa-retro", "USA retro"], ["nycfc", "NYCFC"], ["arsenal", "Arsenal"],
+  ["qpr", "QPR"], ["qpr-classic", "QPR classic"], ["usa", "USA"], ["usa-retro", "USA retro"], ["nycfc", "NYCFC"], ["arsenal", "Arsenal"],
   ["giants", "Giants"], ["islanders", "Islanders"], ["knicks", "Knicks"], ["villanova-1", "Villanova #1"],
   ["villanova-15", "Villanova #15"],
   ["halloween", "Halloween"], ["thanksgiving", "Thanksgiving"], ["stpatricks", "St. Patrick's"], ["july4", "4th of July"],

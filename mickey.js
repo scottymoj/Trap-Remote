@@ -9,9 +9,22 @@
 // and the jerseys: qpr, giants, villanova-1, villanova-15, nycfc, usa, usa-retro, arsenal, knicks, islanders.
 
 export const FRAMES = ["idle", "blink", "walk1", "walk2", "cheer1", "cheer2", "melt", "panic"];
-export const JERSEYS = ["qpr", "giants", "villanova-1", "villanova-15", "nycfc", "usa", "usa-retro", "arsenal", "knicks", "islanders"];
+export const JERSEYS = ["qpr", "qpr-classic", "giants", "villanova-1", "villanova-15", "nycfc", "usa", "usa-retro", "arsenal", "knicks", "islanders"];
 export const OUTFITS = ["plain", "christmas", "newyear", "spring", "halloween", "thanksgiving", "stpatricks", "july4",
   "superbowl", "worldcup", "marchmadness", "birthday", "summer", "finals", "lastday", "scarf", "giants+scarf", ...JERSEYS];
+
+// Finished outfit art (Scooter's own images of Mickey already wearing the kit), used as-is from outfits/NAME.webp.
+// Measured in the original image's pixels: figure top/bottom and centre, eye centres + radius, mitten centres.
+const PHOTOS = {
+  "arsenal": { w: 1052, h: 1494, t: 220, b: 1429, cx: 518, eyes: [[438, 534, 25], [609, 534, 25]], mitts: [[239, 1017], [798, 1016]], face: "rgb(252,252,252)" },
+  "islanders": { w: 1052, h: 1494, t: 223, b: 1433, cx: 525.5, eyes: [[443, 529, 25], [611, 529, 25]], mitts: [[227, 1019], [823, 1019]], face: "rgb(253,252,252)" },
+  "nycfc": { w: 1052, h: 1494, t: 222, b: 1440, cx: 523.5, eyes: [[441, 533, 26], [610, 533, 25]], mitts: [[227, 995], [821, 994]], face: "rgb(253,253,253)" },
+  "qpr-classic": { w: 1052, h: 1494, t: 220, b: 1423, cx: 526, eyes: [[442, 533, 26], [610, 533, 26]], mitts: [[219, 989], [831, 990]], face: "rgb(251,251,250)" },
+  "qpr": { w: 1052, h: 1494, t: 218, b: 1434, cx: 524.5, eyes: [[442, 529, 27], [609, 529, 27]], mitts: [[229, 1003], [825, 998]], face: "rgb(253,253,253)" },
+  "usa-retro": { w: 1052, h: 1494, t: 227, b: 1428, cx: 520, eyes: [[440, 537, 26], [608, 538, 26]], mitts: [[231, 995], [805, 1001]], face: "rgb(253,253,252)" },
+  "usa": { w: 1052, h: 1494, t: 220, b: 1416, cx: 521.5, eyes: [[439, 527, 26], [608, 527, 25]], mitts: [[234, 992], [810, 992]], face: "rgb(253,252,252)" },
+};
+export const PHOTO_OUTFITS = Object.keys(PHOTOS);
 
 // Jersey photo aspect (height / width of the cut-out torso), so the shirt keeps its look when fitted.
 const JERSEY_ASPECT = { arsenal: 2.15, giants: 2.11, islanders: 2.02, knicks: 2.09, nycfc: 1.9, qpr: 2.29,
@@ -329,8 +342,68 @@ function extras(o, pose) {
   return s;
 }
 
+// ------------------------------------------------------------------ photo outfits
+
+// Plain Mickey's figure runs from y=-4 (hat) to y=154 (boots), centred on x=60; photo outfits match that size.
+const FIG_TOP = -4, FIG_BOTTOM = 154;
+
+function photoSVG(name, frame, base, id) {
+  const P = PHOTOS[name], pose = POSES[frame] || POSES.idle;
+  const k = (FIG_BOTTOM - FIG_TOP) / (P.b - P.t);
+  const X = (x) => f(60 + (x - P.cx) * k), Y = (y) => f(FIG_BOTTOM + (y - P.b) * k);
+  const img = (extra = "") => `<image href="${base}${name}.webp" x="${X(0)}" y="${Y(0)}" width="${f(P.w * k)}" height="${f(P.h * k)}"${extra}/>`;
+  let s = "", fig;
+  switch (frame) {
+    case "blink": {
+      // Eyes closed: cover each eye with the face's own white, then draw the closed-eye curve.
+      fig = img();
+      for (const [ex, ey, er] of P.eyes) {
+        const x = 60 + (ex - P.cx) * k, y = FIG_BOTTOM + (ey - P.b) * k, r = er * k;
+        fig += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r + 0.7)}" fill="${P.face}"/>
+          <path d="M${f(x - r)} ${f(y - 0.3)} q${f(r)} ${f(r * 0.8)} ${f(2 * r)} 0" fill="none" stroke="${C.ink}" stroke-width="2.2" stroke-linecap="round"/>`;
+      }
+      break;
+    }
+    case "walk1": case "walk2":
+      fig = `<g transform="rotate(${frame === "walk1" ? -2.5 : 2.5} 60 ${FIG_BOTTOM})">${img()}</g>`;
+      break;
+    case "cheer1":   // up in the air
+      fig = `<g transform="translate(0 -9)">${img()}</g>`;
+      break;
+    case "cheer2":   // back on the ground
+      fig = img();
+      break;
+    case "melt":
+      s += `<ellipse cx="60" cy="152" rx="56" ry="9.5" fill="${C.puddle}" stroke="${C.puddleDark}" stroke-width="1.4"/>
+        <ellipse cx="30" cy="150" rx="9" ry="3" fill="#e2f3fc"/>`;
+      fig = `<g transform="translate(60 156) scale(1.16 0.62) translate(-60 -156)">${img()}</g>
+        <g fill="${C.puddle}" stroke="${C.puddleDark}" stroke-width="0.8"><path d="M34 104 q-3 6 0 9 q3 -3 0 -9 z"/><path d="M86 108 q-3 6 0 9 q3 -3 0 -9 z"/></g>`;
+      break;
+    case "panic": {
+      // Mittens over his eyes: hide the mittens at his sides and put them up on his face.
+      const mid = `${id}-pm`;
+      let holes = "";
+      for (const [mx, my] of P.mitts) holes += `<ellipse cx="${X(mx)}" cy="${Y(my)}" rx="${f(66 * k)}" ry="${f(62 * k)}" fill="#000"/>`;
+      fig = `<mask id="${mid}" maskUnits="userSpaceOnUse" x="-6" y="-14" width="132" height="174"><rect x="-6" y="-14" width="132" height="174" fill="#fff"/>${holes}</mask>`
+        + img(` mask="url(#${mid})"`);
+      P.eyes.forEach(([ex, ey], i) => {
+        const x = 60 + (ex - P.cx) * k, y = FIG_BOTTOM + (ey - P.b) * k, side = i === 0 ? -1 : 1;
+        fig += `<circle cx="${f(x - side * 4)}" cy="${f(y - 6)}" r="3.6" fill="${C.mitt}" stroke="${C.mittDark}" stroke-width="1.1"/>
+          <circle cx="${f(x)}" cy="${f(y + 0.5)}" r="7.6" fill="${C.mitt}" stroke="${C.mittDark}" stroke-width="1.3"/>
+          <path d="M${f(x - 5)} ${f(y + 5.5)} h10" stroke="${C.mittDark}" stroke-width="1" opacity=".6"/>`;
+      });
+      break;
+    }
+    default:
+      fig = img();
+  }
+  s += fig + extras({}, pose);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-6 -14 132 174" width="132" height="174">${s}</svg>`;
+}
+
 /** The whole snowman. `id` keeps clip paths unique when several Mickeys share a page. */
-export function mickeySVG({ outfit = "plain", frame = "idle", jerseyBase = "jerseys/", id = "mk" } = {}) {
+export function mickeySVG({ outfit = "plain", frame = "idle", jerseyBase = "jerseys/", photoBase, id = "mk" } = {}) {
+  if (PHOTOS[outfit]) return photoSVG(outfit, frame, photoBase || jerseyBase.replace(/jerseys\/$/, "outfits/"), id);
   const pose = POSES[frame] || POSES.idle;
   const o = outfitParts(outfit);
   let s = "";
