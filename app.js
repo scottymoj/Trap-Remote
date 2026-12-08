@@ -1,6 +1,6 @@
-import { createRemote } from "./remote-core.js?v=8";
-import { MiniMickey, mickeySVG } from "./mickey.js?v=8";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=8";
+import { createRemote } from "./remote-core.js?v=9";
+import { MiniMickey, mickeySVG } from "./mickey.js?v=9";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=9";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -103,6 +103,7 @@ function renderStatus() {
   $("big-sub").classList.remove("warn");
 
   renderMickey(tvOnline ? s.mickey : null);
+  renderEverywhere(tvOnline ? s.mickey : null);
   $("link-state").textContent = linkState === "online" ? "Connected" : "Reconnecting…";
 }
 
@@ -175,6 +176,33 @@ function renderMickey(m) {
   for (const mini of minis) mini.set(outfit || "plain", m && m.pose ? m.pose : "idle");
   const look = outfit ? (LOOKS[outfit] || outfit) + (POSES[m.pose] ? " · " + POSES[m.pose] : "") : "TV offline";
   document.querySelectorAll("[data-mickey-look]").forEach((el) => (el.textContent = look));
+}
+
+// "Mickey everywhere": pop-ups on top of other apps on the Insignia, plus "Quiet for 2 hours".
+let evPending = null;   // what we just asked for, shown until the TV confirms it
+function renderEverywhere(m) {
+  const known = m && typeof m.everywhere === "boolean";
+  let on = known ? m.everywhere : true;
+  let quiet = known && m.quietUntil > Date.now() ? m.quietUntil : 0;
+  if (evPending && Date.now() - evPending.at < 8000) {
+    if ("on" in evPending) on = evPending.on;
+    if ("quiet" in evPending) quiet = evPending.quiet;
+  } else evPending = null;
+  const time = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const text = !known && !evPending ? "TV offline"
+    : !on ? "Off · Mickey only shows up inside Trap"
+    : quiet ? "Quiet until " + time(quiet)
+    : "On · pops up over any app for big moments";
+  document.querySelectorAll("[data-ev-state]").forEach((el) => (el.textContent = text));
+  document.querySelectorAll("[data-action=ev-toggle]").forEach((b) => {
+    b.setAttribute("aria-checked", String(on));
+    b.classList.toggle("on", on);
+  });
+  document.querySelectorAll("[data-action=ev-quiet]").forEach((b) => {
+    b.textContent = quiet ? "End quiet" : "Quiet for 2 hours";
+    b.classList.toggle("on", !!quiet);
+    b.disabled = !on;
+  });
 }
 
 document.querySelectorAll("[data-mickey-say]").forEach((form) => {
@@ -299,7 +327,7 @@ function activate(el) {
 let tapEl = null, tapX = 0, tapY = 0, lastTapAt = 0, lastPointerAt = 0;
 
 document.addEventListener("pointerdown", (e) => {
-  const el = e.target.closest(".btn");
+  const el = e.target.closest(".btn, .switch");
   if (!el || el.disabled) return;
   lastPointerAt = Date.now();
   if (el.dataset.key || el.dataset.big) {
@@ -331,14 +359,14 @@ window.addEventListener("pagehide", stopRepeat);
 
 function tapped(el) {
   if (el.disabled) return;
-  if (el.dataset.action) return runAction(el.dataset.action);
+  if (el.dataset.action) return runAction(el.dataset.action, el);
   if (el.getAttribute("type") === "submit" && el.closest("form")) return el.closest("form").requestSubmit();
   activate(el);
 }
 
 // Keyboard and accessibility activation (no pointer involved).
 document.addEventListener("click", (e) => {
-  const el = e.target.closest(".btn");
+  const el = e.target.closest(".btn, .switch");
   if (!el) return;
   if (el.getAttribute("type") === "submit" && el.closest("form")) {
     e.preventDefault();          // forms are submitted by tapped(), or by the keyboard's Go key
@@ -351,7 +379,7 @@ document.addEventListener("click", (e) => {
   tapped(el);
 });
 
-function runAction(a) {
+function runAction(a, el) {
   if (a === "pair") {
     const k = $("pair-key").value.trim().replace(/^.*k=/, "");
     if (k.length < 20) return toast("That key looks too short");
@@ -369,6 +397,18 @@ function runAction(a) {
     send({ c: "mickeyoutfit", outfit: "auto" });
     markCloset(thumbOutfit, "auto");
     toast("Mickey's back on auto");
+  } else if (a === "ev-toggle") {
+    const on = el.getAttribute("aria-checked") !== "true";
+    send({ c: "mickeyeverywhere", on });
+    evPending = { on, at: Date.now() };
+    renderEverywhere(tvStatus && tvStatus.mickey);
+    toast(on ? "Mickey everywhere is on" : "Mickey stays inside Trap");
+  } else if (a === "ev-quiet") {
+    const ending = el.classList.contains("on");
+    send({ c: "mickeyeverywhere", quiet: ending ? 0 : 120 });
+    evPending = { quiet: ending ? 0 : Date.now() + 120 * 60000, at: Date.now() };
+    renderEverywhere(tvStatus && tvStatus.mickey);
+    toast(ending ? "Quiet's over" : "Mickey's quiet for 2 hours");
   } else if (a === "poke-mickey") {
     send({ c: "mickey" });
     toast("Poked Mickey");
