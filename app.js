@@ -1,6 +1,6 @@
-import { createRemote } from "./remote-core.js?v=9";
-import { MiniMickey, mickeySVG } from "./mickey.js?v=9";
-import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=9";
+import { createRemote } from "./remote-core.js?v=10";
+import { MiniMickey, mickeySVG } from "./mickey.js?v=10";
+import { APPS, BIG_TV_INPUTS, NIGHT_FROM, NIGHT_TO } from "./config.js?v=10";
 
 const $ = (id) => document.getElementById(id);
 const store = {
@@ -178,30 +178,35 @@ function renderMickey(m) {
   document.querySelectorAll("[data-mickey-look]").forEach((el) => (el.textContent = look));
 }
 
-// "Mickey everywhere": pop-ups on top of other apps on the Insignia, plus "Quiet for 2 hours".
+// "Mickey outside Trap": off / big moments / Full Mickey on the Insignia, plus "Quiet for 2 hours".
+const OUTSIDE = {
+  off: "Off · Mickey only shows up inside Trap",
+  big: "Big moments · pops up over any app for scores, finals, fantasy, welcome home and Say it",
+  full: "Full Mickey · lives in a corner over every app",
+};
 let evPending = null;   // what we just asked for, shown until the TV confirms it
 function renderEverywhere(m) {
-  const known = m && typeof m.everywhere === "boolean";
-  let on = known ? m.everywhere : true;
+  const known = m && typeof m.outside === "string";
+  let mode = known ? m.outside : null;
   let quiet = known && m.quietUntil > Date.now() ? m.quietUntil : 0;
   if (evPending && Date.now() - evPending.at < 8000) {
-    if ("on" in evPending) on = evPending.on;
+    if ("mode" in evPending) mode = evPending.mode;
     if ("quiet" in evPending) quiet = evPending.quiet;
   } else evPending = null;
   const time = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  const text = !known && !evPending ? "TV offline"
-    : !on ? "Off · Mickey only shows up inside Trap"
-    : quiet ? "Quiet until " + time(quiet)
-    : "On · pops up over any app for big moments";
+  const text = !mode ? "TV offline"
+    : mode !== "off" && quiet ? "Quiet until " + time(quiet)
+    : OUTSIDE[mode] || OUTSIDE.off;
   document.querySelectorAll("[data-ev-state]").forEach((el) => (el.textContent = text));
-  document.querySelectorAll("[data-action=ev-toggle]").forEach((b) => {
+  document.querySelectorAll("[data-action=ev-mode]").forEach((b) => {
+    const on = b.dataset.mode === mode;
     b.setAttribute("aria-checked", String(on));
     b.classList.toggle("on", on);
   });
   document.querySelectorAll("[data-action=ev-quiet]").forEach((b) => {
     b.textContent = quiet ? "End quiet" : "Quiet for 2 hours";
     b.classList.toggle("on", !!quiet);
-    b.disabled = !on;
+    b.disabled = !mode || mode === "off";
   });
 }
 
@@ -327,7 +332,7 @@ function activate(el) {
 let tapEl = null, tapX = 0, tapY = 0, lastTapAt = 0, lastPointerAt = 0;
 
 document.addEventListener("pointerdown", (e) => {
-  const el = e.target.closest(".btn, .switch");
+  const el = e.target.closest(".btn");
   if (!el || el.disabled) return;
   lastPointerAt = Date.now();
   if (el.dataset.key || el.dataset.big) {
@@ -366,7 +371,7 @@ function tapped(el) {
 
 // Keyboard and accessibility activation (no pointer involved).
 document.addEventListener("click", (e) => {
-  const el = e.target.closest(".btn, .switch");
+  const el = e.target.closest(".btn");
   if (!el) return;
   if (el.getAttribute("type") === "submit" && el.closest("form")) {
     e.preventDefault();          // forms are submitted by tapped(), or by the keyboard's Go key
@@ -397,12 +402,12 @@ function runAction(a, el) {
     send({ c: "mickeyoutfit", outfit: "auto" });
     markCloset(thumbOutfit, "auto");
     toast("Mickey's back on auto");
-  } else if (a === "ev-toggle") {
-    const on = el.getAttribute("aria-checked") !== "true";
-    send({ c: "mickeyeverywhere", on });
-    evPending = { on, at: Date.now() };
+  } else if (a === "ev-mode") {
+    const mode = el.dataset.mode;
+    send({ c: "mickeyeverywhere", mode });
+    evPending = { mode, at: Date.now() };
     renderEverywhere(tvStatus && tvStatus.mickey);
-    toast(on ? "Mickey everywhere is on" : "Mickey stays inside Trap");
+    toast(mode === "off" ? "Mickey stays inside Trap" : mode === "big" ? "Mickey: big moments only" : "Full Mickey, everywhere");
   } else if (a === "ev-quiet") {
     const ending = el.classList.contains("on");
     send({ c: "mickeyeverywhere", quiet: ending ? 0 : 120 });

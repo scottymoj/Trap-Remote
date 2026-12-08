@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <!-- Pairing: shown until this phone has the private key from your link -->
@@ -102,13 +102,13 @@
       <button class="btn primary" type="submit">Say</button>
     </form>
     <div class="card everywhere">
-      <div class="ev-row">
-        <div class="ev-text">
-          <p class="kicker">Mickey everywhere</p>
-          <p class="ev-state" data-ev-state>Checking…</p>
-        </div>
-        <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Mickey everywhere" data-action="ev-toggle"><span></span></button>
+      <p class="kicker">Mickey outside Trap</p>
+      <div class="ev-modes" role="radiogroup" aria-label="Mickey outside Trap">
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="off"><b>Off</b><small>Only in Trap</small></button>
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="big"><b>Big moments</b><small>Pops up</small></button>
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="full"><b>Full Mickey</b><small>Always there</small></button>
       </div>
+      <p class="ev-state" data-ev-state>Checking…</p>
       <button class="btn ev-quiet" type="button" data-action="ev-quiet">Quiet for 2 hours</button>
     </div>
 
@@ -194,13 +194,13 @@
       <button class="btn primary" type="submit">Say</button>
     </form>
     <div class="card everywhere">
-      <div class="ev-row">
-        <div class="ev-text">
-          <p class="kicker">Mickey everywhere</p>
-          <p class="ev-state" data-ev-state>Checking…</p>
-        </div>
-        <button class="switch" type="button" role="switch" aria-checked="true" aria-label="Mickey everywhere" data-action="ev-toggle"><span></span></button>
+      <p class="kicker">Mickey outside Trap</p>
+      <div class="ev-modes" role="radiogroup" aria-label="Mickey outside Trap">
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="off"><b>Off</b><small>Only in Trap</small></button>
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="big"><b>Big moments</b><small>Pops up</small></button>
+        <button class="btn ev-mode" type="button" role="radio" aria-checked="false" data-action="ev-mode" data-mode="full"><b>Full Mickey</b><small>Always there</small></button>
       </div>
+      <p class="ev-state" data-ev-state>Checking…</p>
       <button class="btn ev-quiet" type="button" data-action="ev-quiet">Quiet for 2 hours</button>
     </div>
 
@@ -231,6 +231,6 @@
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=9"></script>
+  <script type="module" src="app.js?v=10"></script>
 </body>
 </html>
